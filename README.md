@@ -24,7 +24,7 @@ The panel takes the colours of the app, dark or light, or those of a theme:
 
 1. **Choose who gets it.** At first that is the agent in the terminal in front. Press the line at the top to choose another one, also from another workspace.
 
-   ![The list of agents is open: The agent in front, and seven agents with their workspaces](pictures/choose.png)
+   ![The list of agents is open: The agent in front, and four agents with their workspaces](pictures/choose.png)
 
 2. **Press a sentence.** Weavr shows you the line and to whom it goes. Press **Send**, and it is typed as soon as the agent is free. The panel then says whether it was given.
 
@@ -36,6 +36,21 @@ The panel takes the colours of the app, dark or light, or those of a theme:
    ![A sentence was taken out of the list and stands in the field at the bottom](pictures/change.png)
 
 The cross at the top closes the panel. **Show Sentences** in the command list (`F1`) brings it back.
+
+## Give sentences to others, and take theirs
+
+**Export**, at the bottom, makes one text of the sentences that are on. The page shows all that goes out: these sentences and nothing else, not your agents, terminals or workspaces. **Copy** puts it on the clipboard. Paste it into a chat, or keep it in a file.
+
+![The page Export: five sentences, each with a switch, and the button Copy](pictures/export.png)
+
+**Import** takes such a text, also from among other words in a chat:
+
+![The page Import: what came in, sentence by sentence and in full, above the button Import 3 sentences](pictures/import.png)
+
+- You see every sentence in full before anything is kept, and turn off what you do not want. One that you have already is not added again.
+- **Nothing is sent.** A sentence from somebody else goes to an agent as yours do: when you press it in the list. Read it first, above all if you turned on **Lines for agents without asking**.
+- One thing that the mod does not know refuses the whole text, and the page says what it is. So does a sign that cannot be seen, for the agent would read it and you would not.
+- A text has at most 100 sentences, and a sentence at most 4000 characters.
 
 ## Settings
 
@@ -53,7 +68,7 @@ Press the sign with the two sliders at the top of the panel. Weavr has these for
 | `terminals` | To show which agents there are and which one is in front |
 | `send` | To give the agent the sentence. You see every line first, unless you turn that off in the settings |
 
-It cannot see what is written in a terminal, and it talks to nobody. The sentences stay on this computer.
+It cannot see what is written in a terminal, and it talks to nobody. The sentences stay on this computer unless you copy them with **Export**.
 
 ## Good to know
 
@@ -75,6 +90,13 @@ To take it away, choose **Details** beside it under **Installed**, then **Remove
 ## Change it
 
 Fork this repository and enter the address of your fork in the app. Or change the copy on your computer: **Open the folder** on the same page leads there, and the panel follows what you save. Installing this mod again replaces your changes; the app asks before it does. What a mod can do is in the [guide for authors](https://github.com/weavr-dev/weavr-app/blob/main/docs/mods.md).
+
+| File | What is in it |
+| --- | --- |
+| [`main.js`](main.js) | The panel and its two pages |
+| [`share.js`](share.js) | Sentences as a text for others, and what is taken from such a text |
+| [`words.js`](words.js) | All that the panel says, in English and Turkish |
+| [`test`](test) | `node --test` runs them. They need nothing but Node |
 
 ## Licence
 

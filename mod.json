@@ -6,7 +6,7 @@
     "en": "Sentences you give agents again and again. One press gives one to the agent you chose, or to the one in front.",
     "tr": "Ajanlara tekrar tekrar verdiğin cümleler. Tek tıkla seçtiğin ajana ya da öndekine verilir."
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "weavr-dev",
   "home": "https://github.com/weavr-dev/mod-snippets",
   "panel": {"side": "right", "size": 300},

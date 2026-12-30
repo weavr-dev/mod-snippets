@@ -1,9 +1,8 @@
 // Sentences that agents are given again and again. Whoever keeps them sees each one again before
 // it goes.
-const WORDS = {
-  en: { to: "To", front: "The agent in front", change: "Choose the agent", nobody: "No agent is at work.", add: "A new sentence", hint: "A sentence, then Enter", away: "Take it out to change it", none: "No sentence yet. Write one below.", sent: "Given to", notSent: "It was not given to", first: ["Run all tests and tell me which ones fail.", "Tell me in three sentences what you did and what is still open.", "Look at your last change again as a strict reviewer and tell me what you find."] },
-  tr: { to: "Kime:", front: "Öndeki ajan", change: "Ajanı seç", nobody: "Çalışan ajan yok.", add: "Yeni cümle", hint: "Bir cümle, sonra Enter", away: "Değiştirmek için çıkar", none: "Henüz cümle yok. Aşağıya bir tane yaz.", sent: "Verildi:", notSent: "Verilmedi:", first: ["Bütün testleri çalıştır ve hangileri kalıyor söyle.", "Ne yaptığını ve neyin açık kaldığını üç cümleyle anlat.", "Son değişikliğine sıkı bir denetçi gibi yeniden bak ve ne bulduğunu söyle."] },
-};
+import { asText, fromText, whyNotOut } from "./share.js";
+import { WORDS } from "./words.js";
+
 const words = () => WORDS[weavr.language] ?? WORDS.en;
 
 const list = () => weavr.store.get("sentences") ?? words().first;
@@ -15,6 +14,8 @@ let begun = "";
 let chosen = null;
 let choosing = false;
 let outcome = null;
+/** The page over the list: `{is: "out" | "in", off, …}`; `off` are the sentences that are left out. */
+let page = null;
 
 const agents = () => weavr.terminals().filter((t) => t.agent);
 // Nobody else gets what was meant for a chosen one that is gone.
@@ -52,7 +53,69 @@ function choice(all) {
   return ui.column({ gap: 2 }, one(null, words().front), all.map((t) => one(t.id, t.name, about(t), t.state)));
 }
 
+const small = (text, colour = "muted") => ui.text(text, { size: 11, colour });
+const isOff = (sentence) => page.off.includes(sentence);
+const onOrOff = (sentence) =>
+  ui.switch(sentence, !isOff(sentence), () => {
+    page = { ...page, note: null, off: isOff(sentence) ? page.off.filter((one) => one !== sentence) : [...page.off, sentence] };
+  });
+
+function out(say) {
+  const all = list().map((sentence) => ({ sentence, not: whyNotOut([sentence]) }));
+  const can = all.filter(({ not }) => !not).map(({ sentence }) => sentence);
+  const chosen = can.filter((sentence) => !isOff(sentence));
+  const not = chosen.length ? whyNotOut(chosen) : null;
+  const copy = () => {
+    const of = page;
+    weavr.copy(asText(chosen)).then(() => { if (page === of) page = { ...page, note: say.copied }; }, (error) => console.log(error.message));
+  };
+  return [
+    small(say.exportAbout),
+    ui.scroll({ gap: 8 }, can.map(onOrOff), all.filter((one) => one.not).map((one) => small(`${say.cannot} ${one.sentence} · ${say.why[one.not]}`, "warning"))),
+    small(say.seen),
+    not && small(say.why[not], "warning"),
+    page.note && small(page.note),
+    ui.button(say.copy, copy, { main: true, off: !chosen.length || Boolean(not) }),
+  ];
+}
+
+function incoming(say) {
+  const { got } = page;
+  const have = list();
+  const fresh = got?.sentences?.filter((sentence) => !have.includes(sentence)) ?? [];
+  const wanted = fresh.filter((sentence) => !isOff(sentence));
+  const take = () => {
+    keep([...have, ...wanted]).then(() => { [page, outcome] = [null, say.taken(wanted.length)]; }, () => { if (page) page = { ...page, note: say.notKept }; });
+  };
+  return [
+    small(say.importAbout),
+    ui.field(`in ${page.n}`, { label: say.paste, hint: say.paste, wrap: true, change: (text) => { page = { ...page, note: null, off: [], got: text.trim() ? fromText(text) : null }; } }),
+    got?.why && small([got.at && say.at(got.at), say.why[got.why], say.nothing].filter(Boolean).join(" "), "warning"),
+    fresh.length > 0 && small(say.careful, "warning"),
+    ui.scroll({ gap: 8 }, fresh.map(onOrOff), got?.sentences?.filter((sentence) => have.includes(sentence)).map((sentence) => small(`${say.have} ${sentence}`))),
+    fresh.length > 0 && small(say.later),
+    page.note && small(page.note, "warning"),
+    fresh.length > 0 && ui.button(say.take(wanted.length), take, { main: true, off: !wanted.length }),
+  ];
+}
+
+function over(is) {
+  field += 1;
+  [page, outcome] = [{ is, off: [], got: null, note: null, n: field }, null];
+}
+
+function drawPage() {
+  const say = words().share;
+  const isOut = page.is === "out";
+  return ui.column(
+    { grow: true, pad: 10, gap: 8 },
+    ui.row({ gap: 6 }, ui.icon("back", { label: say.back, press: () => { page = null; } }), ui.text(isOut ? say.export : say.import, { weight: "bold", grow: true })),
+    isOut ? out(say) : incoming(say),
+  );
+}
+
 weavr.view(() => {
+  if (page) return drawPage();
   const all = agents();
   const to = target(all);
   const name = to ? `${words().to} ${to.name}` : all.length ? words().change : words().nobody;
@@ -80,6 +143,7 @@ weavr.view(() => {
       ),
     ),
     outcome && ui.text(outcome, { size: 11, colour: "muted", cut: true }),
-    ui.field(`new ${field}`, { label: words().add, hint: words().hint, value: begun, enter: add }),
+    ui.field(`new ${field}`, { label: words().add, hint: words().hint, value: begun, change: (text) => { begun = text; }, enter: add }),
+    ui.row({ gap: 6 }, ui.button(words().share.export, () => over("out"), { off: !sentences.length }), ui.button(words().share.import, () => over("in"))),
   );
 });
